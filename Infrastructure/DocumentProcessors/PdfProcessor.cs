@@ -1,6 +1,9 @@
-﻿using SingleFileTranslationAPI.Application.Interfaces;
+﻿using iText.Kernel.Pdf;
+using iText.Layout;
+using iText.Layout.Element;
+using SingleFileTranslationAPI.Application.Interfaces;
 using System.Text;
-using UglyToad.PdfPig;
+//using UglyToad.PdfPig;
 
 namespace SingleFileTranslationAPI.Infrastructure.DocumentProcessors
 {
@@ -11,7 +14,7 @@ namespace SingleFileTranslationAPI.Infrastructure.DocumentProcessors
 
         public async Task<string> ExtractAsync(Stream fileStream)
         {
-            using var document = PdfDocument.Open(fileStream);
+            using var document = UglyToad.PdfPig.PdfDocument.Open(fileStream);
             var text = new StringBuilder();
 
             foreach (var page in document.GetPages())
@@ -24,8 +27,24 @@ namespace SingleFileTranslationAPI.Infrastructure.DocumentProcessors
 
         public Task<byte[]> RebuildAsync(string translatedText)
         {
-            // NOTE: Basic rebuild (text-only PDF)
-            return Task.FromResult(System.Text.Encoding.UTF8.GetBytes(translatedText));
+            if (string.IsNullOrWhiteSpace(translatedText))
+                translatedText = string.Empty;
+
+            using var ms = new MemoryStream();
+
+            using (var writer = new PdfWriter(ms))
+            using (var pdf = new iText.Kernel.Pdf.PdfDocument(writer))
+            using (var document = new Document(pdf))
+            {
+                var paragraphs = translatedText.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+
+                foreach (var para in paragraphs)
+                {
+                    document.Add(new Paragraph(para));
+                }
+            }
+
+            return Task.FromResult(ms.ToArray());
         }
     }
 }
