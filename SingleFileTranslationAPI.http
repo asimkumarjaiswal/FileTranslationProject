@@ -1,0 +1,6 @@
+@SingleFileTranslationAPI_HostAddress = http://localhost:5201
+
+GET {{SingleFileTranslationAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
