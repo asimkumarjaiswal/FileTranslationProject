@@ -16,7 +16,7 @@ This service supports translating multiple document formats while preserving str
   * ✅ Markdown (.md)
   * ✅ Plain Text (.txt)
   * ✅ Word (.docx)
-  * ⚠️ PDF (text extraction mode via PdfPig)
+  * ✅ PDF (text extraction mode via PdfPig and IText)
 * **Auto language detection** (optional override)
 * Returns translated file in **same format**
 
@@ -195,7 +195,7 @@ Return Response
 
 # ⚠️ Limitations
 
-* PDF layout preservation is limited (PdfPig constraint)
+* PDF layout preservation is limited (PdfPig and IText constraint)
 * Markdown complex plugins may not fully preserve structure
 * HTML `<script>` and `<style>` are not translated
 * Large documents may require async processing (future enhancement)
