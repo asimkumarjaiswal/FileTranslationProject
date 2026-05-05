@@ -55,7 +55,12 @@ builder.Services.AddSwaggerGen(options =>
 // 🔐 JWT Authentication
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
-var key = Encoding.ASCII.GetBytes(jwtSettings["Key"]);
+var keyString = jwtSettings["Key"];
+if (string.IsNullOrEmpty(keyString))
+{
+    throw new InvalidOperationException("JWT Key is not configured.");
+}
+var key = Encoding.ASCII.GetBytes(keyString);
 
 builder.Services.AddAuthentication(options =>
 {
@@ -99,7 +104,7 @@ builder.Services.AddAuthentication(options =>
 // 🔧 Dependency Injection
 builder.Services.AddScoped<ITranslationService, TranslationService>();
 builder.Services.AddScoped<ITranslationProvider, AzureTranslatorProvider>();
-
+builder.Services.AddScoped<DocumentIntelligenceService>();
 builder.Services.AddScoped<IDocumentProcessor, TextProcessor>();
 builder.Services.AddScoped<IDocumentProcessor, PdfProcessor>();
 builder.Services.AddScoped<IDocumentProcessor, WordProcessor>();
@@ -115,6 +120,7 @@ builder.Services.AddCors(options =>
                   .AllowAnyMethod();
         });
 });
+builder.Services.AddHttpClient();
 var app = builder.Build();
 
 // Middleware pipeline

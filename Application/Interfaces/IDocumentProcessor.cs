@@ -1,9 +1,11 @@
-﻿namespace SingleFileTranslationAPI.Application.Interfaces
+﻿using Azure.AI.DocumentIntelligence;
+
+namespace SingleFileTranslationAPI.Application.Interfaces
 {
     public interface IDocumentProcessor
     {
-        bool CanProcess(string contentType);
-        Task<string> ExtractAsync(Stream fileStream);
-        Task<byte[]> RebuildAsync(string translatedText);
+        Task<string> ExtractTextAsync(Stream documentStream);
+        Task<AnalyzeResult?> ExtractStructureAsync(Stream documentStream, string contentType);
+        Task<Stream> ReconstructDocumentAsync(AnalyzeResult? structure, string translatedText);
     }
 }

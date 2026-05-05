@@ -1,21 +1,28 @@
-﻿using SingleFileTranslationAPI.Application.Interfaces;
+﻿using Azure.AI.DocumentIntelligence;
+using SingleFileTranslationAPI.Application.Interfaces;
+using System.Text;
 
 namespace SingleFileTranslationAPI.Infrastructure.DocumentProcessors
 {
     public class TextProcessor : IDocumentProcessor
     {
-        public bool CanProcess(string contentType)
-            => contentType.Contains("text/plain");
-
-        public async Task<string> ExtractAsync(Stream fileStream)
+        public async Task<string> ExtractTextAsync(Stream documentStream)
         {
-            using var reader = new StreamReader(fileStream);
+            using var reader = new StreamReader(documentStream, Encoding.UTF8);
             return await reader.ReadToEndAsync();
         }
 
-        public Task<byte[]> RebuildAsync(string translatedText)
+        public Task<AnalyzeResult?> ExtractStructureAsync(Stream documentStream, string contentType)
         {
-            return Task.FromResult(System.Text.Encoding.UTF8.GetBytes(translatedText));
+            // Plain text has no structure
+            return Task.FromResult<AnalyzeResult?>(null);
+        }
+
+        public async Task<Stream> ReconstructDocumentAsync(AnalyzeResult? structure, string translatedText)
+        {
+            var ms = new MemoryStream(Encoding.UTF8.GetBytes(translatedText));
+            ms.Position = 0;
+            return ms;
         }
     }
 }

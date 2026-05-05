@@ -1,7 +1,9 @@
-﻿using iText.Kernel.Pdf;
+﻿using Azure.AI.DocumentIntelligence;
+using iText.Kernel.Pdf;
 using iText.Layout;
 using iText.Layout.Element;
 using SingleFileTranslationAPI.Application.Interfaces;
+using SingleFileTranslationAPI.Application.Services;
 using System.Text;
 //using UglyToad.PdfPig;
 
@@ -9,42 +11,40 @@ namespace SingleFileTranslationAPI.Infrastructure.DocumentProcessors
 {
     public class PdfProcessor : IDocumentProcessor
     {
-        public bool CanProcess(string contentType)
-            => contentType.Contains("pdf");
+        private readonly DocumentIntelligenceService _docService;
 
-        public async Task<string> ExtractAsync(Stream fileStream)
+        public PdfProcessor(DocumentIntelligenceService docService)
         {
-            using var document = UglyToad.PdfPig.PdfDocument.Open(fileStream);
-            var text = new StringBuilder();
-
-            foreach (var page in document.GetPages())
-            {
-                text.AppendLine(page.Text);
-            }
-
-            return await Task.FromResult(text.ToString());
+            _docService = docService;
         }
 
-        public Task<byte[]> RebuildAsync(string translatedText)
+        public async Task<string> ExtractTextAsync(Stream documentStream)
         {
-            if (string.IsNullOrWhiteSpace(translatedText))
-                translatedText = string.Empty;
+            var result = await _docService.AnalyzeDocumentAsync(documentStream, "application/pdf");
+            return string.Join("\n", result.Content);
+        }
 
-            using var ms = new MemoryStream();
+        public async Task<AnalyzeResult?> ExtractStructureAsync(Stream documentStream, string contentType)
+        {
+            return await _docService.AnalyzeDocumentAsync(documentStream, contentType);
+        }
 
+        public async Task<Stream> ReconstructDocumentAsync(AnalyzeResult? structure, string translatedText)
+        {
+            // Basic PDF generation with translated text, preserving paragraphs.
+            var ms = new MemoryStream();
             using (var writer = new PdfWriter(ms))
-            using (var pdf = new iText.Kernel.Pdf.PdfDocument(writer))
-            using (var document = new Document(pdf))
+            using (var pdf = new PdfDocument(writer))
+            using (var doc = new Document(pdf))
             {
                 var paragraphs = translatedText.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-
                 foreach (var para in paragraphs)
                 {
-                    document.Add(new Paragraph(para));
+                    doc.Add(new Paragraph(para));
                 }
             }
-
-            return Task.FromResult(ms.ToArray());
+            ms.Position = 0;
+            return ms;
         }
     }
 }
