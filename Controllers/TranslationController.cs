@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SingleFileTranslationAPI.Application.Interfaces;
 
 namespace SingleFileTranslationAPI.Controllers
@@ -14,6 +15,7 @@ namespace SingleFileTranslationAPI.Controllers
             _service = service;
         }
 
+        [Authorize]
         [HttpPost("translate")]
         public async Task<IActionResult> Translate(IFormFile file, [FromQuery] string targetLanguage,[FromQuery] string? sourceLanguage)
         {
